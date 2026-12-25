@@ -1,12 +1,25 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import ss from "@beetcb/sstore";
-import { local_cache_secret } from "../../../src/_config";
+import * as env from "../../../src/_config";
+import * as playerUtil from "../../../src/utils/_player";
+import { verifyAdminSecret } from "../../../src/utils/_http";
 
-export default async function (req: NextApiRequest, res: NextApiResponse) {
-  if (req.query.s !== local_cache_secret)
-    res.status(403).send({ mes: "Secret Error!" });
-  else {
-    ss.clear();
-    res.send({ mes: "Clean All Cache and Logs! Done!" });
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (!verifyAdminSecret(req, res)) return;
+
+  try {
+    const deleted = await playerUtil.delExpCache();
+    res.json({
+      mes: "Clean Cache Done!",
+      storage: env.getStorageBackend(),
+      deleted,
+    });
+  } catch (err) {
+    res.status(500).json({
+      mes: "Clean Cache Failed",
+      error: String(err),
+    });
   }
 }

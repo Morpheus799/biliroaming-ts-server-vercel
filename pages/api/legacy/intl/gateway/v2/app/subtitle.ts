@@ -1,31 +1,32 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import * as env from "../../../../../../../src/_config";
-// import * as data_parse from "./_data";
+import { buildUpstreamUrl } from "../../../../../../../src/utils/_http";
 
 const main = async (req: NextApiRequest, res: NextApiResponse) => {
-  /* const continue_execute = await data_parse.middleware(
-    req.url as string,
-    req.headers
+  const upstreamUrl = buildUpstreamUrl(
+    env.api.intl.subtitle,
+    "/intl/gateway/v2/app/subtitle",
+    req.url
   );
-  if (continue_execute[0] == false) res.json(env.block(continue_execute[1]));
-  else res.json(await data_parse.main(req.url as string)); */
-  fetch(env.api.intl.subtitle + req.url, {
-    method: req.method,
-    headers: {
-      "User-Agent": env.UA,
-    },
-  })
-    .then((response) => response.json())
-    .then((response) => {
-      const log = env.logger.child({
-        action: "字幕获取(国际版)",
-        method: req.method,
-        url: req.url,
-      });
-      log.info({});
-      log.debug({ context: response });
-      res.json(response);
+  try {
+    const response = await fetch(upstreamUrl, {
+      method: req.method,
+    }).then((r) => r.json());
+
+    env.logger
+      .child({ action: "字幕获取(国际版)", method: req.method, url: req.url })
+      .info({ code: response?.code });
+    res.json(response);
+  } catch (err) {
+    env.logger.error({
+      action: "字幕获取(国际版)异常",
+      url: req.url,
+      err: String(err),
     });
+    res
+      .status(502)
+      .json({ code: -502, message: "Upstream intl subtitle failed" });
+  }
 };
 
 export default main;

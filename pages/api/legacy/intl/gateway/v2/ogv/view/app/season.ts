@@ -1,40 +1,32 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import * as env from "../../../../../../../../../src/_config";
-
-const api = env.api.intl.season_info;
+import { buildUpstreamUrl } from "../../../../../../../../../src/utils/_http";
 
 const main = async (req: NextApiRequest, res: NextApiResponse) => {
-  fetch(api + req.url, {
-    method: req.method,
-  })
-    .then((response) => response.json())
-    .then(
-      (response: {
-        code: number;
-        result: {
-          modules: {
-            episodes: {
-              subtitles: {
-                id: number;
-                is_machine: boolean;
-                key: string;
-                title: string;
-                url: string;
-              }[];
-            }[];
-          }[];
-        };
-      }) => {
-        if (response.code === 0 && env.th_subtitle_api) {
-          let m_res = response;
-          if (m_res.result?.modules[0]?.episodes) {
-            const episodes = m_res.result?.modules[0]?.episodes;
-            for (const ep of episodes) {
-            }
-          }
-        } else res.json(response);
-      }
-    );
+  const upstreamUrl = buildUpstreamUrl(
+    env.api.intl.season_info,
+    "/intl/gateway/v2/ogv/view/app/season",
+    req.url
+  );
+  try {
+    const response = await fetch(upstreamUrl, {
+      method: req.method,
+    }).then((r) => r.json());
+
+    env.logger
+      .child({ action: "番剧详情(国际版)", method: req.method, url: req.url })
+      .info({ code: response?.code });
+    res.json(response);
+  } catch (err) {
+    env.logger.error({
+      action: "番剧详情(国际版)异常",
+      url: req.url,
+      err: String(err),
+    });
+    res
+      .status(502)
+      .json({ code: -502, message: "Upstream intl season failed" });
+  }
 };
 
 export default main;

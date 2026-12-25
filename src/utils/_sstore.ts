@@ -1,35 +1,56 @@
 import ss from "@beetcb/sstore";
 
-//部分代码复制于 https://github.com/SamVerschueren/cache-conf/blob/master/index.js
 export async function isExpired(key: string) {
-  const item = await ss.get(key);
-  if (!item) {
+  try {
+    const item = await ss.get(key);
+    if (!item) return false;
+    return Boolean(item.timestamp && item.timestamp < Date.now());
+  } catch {
     return false;
   }
-  const invalidTimestamp = item.timestamp && item.timestamp < Date.now();
-  return Boolean(invalidTimestamp);
 }
 
-export async function get(
-{ key, ignoreMaxAge = false }: { key: string; ignoreMaxAge?: boolean; }): Promise<string | Object | undefined> {
-  if (ignoreMaxAge !== true && (await isExpired(key))) {
-    ss.del(key);
-    return;
+export async function get({
+  key,
+  ignoreMaxAge = false,
+}: {
+  key: string;
+  ignoreMaxAge?: boolean;
+}): Promise<string | Object | undefined> {
+  try {
+    if (ignoreMaxAge !== true && (await isExpired(key))) {
+      ss.del(key);
+      return undefined;
+    }
+    const item = await ss.get(key);
+    return item && item.data ? JSON.parse(item.data) : undefined;
+  } catch {
+    return undefined;
   }
-  const item = await ss.get(key);
-  return item && item.data && JSON.parse(item.data);
 }
 
-export function set(key: string, val: string, maxAge = 0) {
-  const ssset = ss.set(key, { timestamp: Date.now() + maxAge, data: val });
-  ss.close();
-  return ssset;
+export function set(key: string, val: string, maxAgeMs = 0) {
+  try {
+    const ssset = ss.set(key, { timestamp: Date.now() + maxAgeMs, data: val });
+    ss.close();
+    return ssset;
+  } catch {
+    return undefined;
+  }
 }
 
 export function del(key: string) {
-  ss.del(key);
+  try {
+    ss.del(key);
+  } catch {
+    return;
+  }
 }
 
 export function clear() {
-  ss.clear();
+  try {
+    ss.clear();
+  } catch {
+    return;
+  }
 }

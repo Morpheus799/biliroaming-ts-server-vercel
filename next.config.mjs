@@ -19,40 +19,68 @@ const cache_control = (/** @type {number} */ time) => [
   },
 ];
 
+const no_store = [
+  { key: "Cache-Control", value: "no-store, no-cache, must-revalidate" },
+  { key: "CDN-Cache-Control", value: "no-store" },
+  { key: "Cloudflare-CDN-Cache-Control", value: "no-store" },
+  { key: "Vercel-CDN-Cache-Control", value: "no-store" },
+];
+
 /**
  * @type {import('next').NextConfig}
  */
 const nextConfig = {
+  serverExternalPackages: ["@google-cloud/firestore"],
   async headers() {
     return [
       {
-        source: "/(.*)",
-        headers: cache_control(86400),
+        source: "/api/admin/:path*",
+        headers: no_store,
       },
       {
-        source: "/api/users/(.*)",
-        headers: cache_control(86400),
+        source: "/api/healthz",
+        headers: no_store,
       },
       {
-        source: "/pgc/view/v2/app/season(.*)",
-        headers: cache_control(86400),
+        source: "/healthz",
+        headers: no_store,
       },
       {
-        source: "/pgc/view/web/season(.*)",
-        headers: cache_control(86400),
+        source: "/api/server_info",
+        headers: no_store,
       },
       {
-        source: "/x/v2/search/type(.*)",
-        headers: cache_control(43200),
+        source: "/api/users/:path*",
+        headers: cache_control(300),
       },
       {
-        source: "/x/web-interface/search/type(.*)",
-        headers: cache_control(43200),
+        source: "/pgc/view/v2/app/season",
+        headers: cache_control(3600),
+      },
+      {
+        source: "/pgc/view/web/season",
+        headers: cache_control(3600),
+      },
+      {
+        source: "/x/v2/search/type",
+        headers: cache_control(1800),
+      },
+      {
+        source: "/x/web-interface/search/type",
+        headers: cache_control(1800),
+      },
+      {
+        source: "/x/web-interface/wbi/search/type",
+        headers: cache_control(1800),
       },
     ];
   },
   async rewrites() {
     return [
+      {
+        source: "/healthz",
+        destination: "/api/healthz",
+      },
       {
         source: "/pgc/:path(.*)",
         destination: "/api/legacy/pgc/:path*",
