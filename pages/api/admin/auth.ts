@@ -13,10 +13,11 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
   setCacheHeaders(res, 0);
 
   if (req.method === "GET") {
+    const authenticated = isAdminRequestAuthenticated(req);
     res.status(200).json({
-      authenticated: isAdminRequestAuthenticated(req),
+      authenticated,
       admin_configured: Boolean(env.local_cache_secret),
-      route_prefix: env.route_prefix,
+      ...(authenticated ? { route_prefix: env.route_prefix } : {}),
     });
     return;
   }

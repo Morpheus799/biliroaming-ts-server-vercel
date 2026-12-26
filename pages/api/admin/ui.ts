@@ -496,7 +496,8 @@ const renderAdminHtml = (): string => {
   // 按浏览器实际访问路径自动推导管理 API 基址：
   // 经 Cloudflare Worker 隐藏前缀访问 /admin 时为 /api/admin；带前缀访问 /<prefix>/admin 时为 /<prefix>/api/admin。
   var API_BASE = (function () {
-    var p = location.pathname.replace(/\/+$/, "");
+    var p = location.pathname;
+    while (p.endsWith("/")) p = p.slice(0, -1);
     if (p.endsWith("/api/admin/ui")) return p.slice(0, -3);
     if (p.endsWith("/api/admin")) return p;
     if (p.endsWith("/admin")) return p.slice(0, -6) + "/api/admin";
