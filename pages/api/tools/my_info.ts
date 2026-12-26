@@ -7,9 +7,11 @@ import {
   access_key2info,
   access_keyParams2info,
 } from "../../../src/utils/_bili";
+import { guardPublicDataEnabled } from "../../../src/utils/_http";
 
 // const main = async (req: VercelRequest, res: VercelResponse) => {
 const main = async (req: NextApiRequest, res: NextApiResponse) => {
+  if (!guardPublicDataEnabled(res)) return;
   logger.child({ action: "", method: req.method, url: req.url }).info({});
   const url = new URL(req.url, env.api.main.web.playurl);
   const data = qs.parse(url.search.slice(1));

@@ -1,6 +1,7 @@
 import * as env from "../_config";
 import * as blacklist_notion from "./notion-database/_blacklist";
 import * as firestoreDb from "./_firestore";
+import { ensureRuntimeSettingsLoaded } from "./_runtime_settings";
 
 export type BlacklistResult = {
   code: number;
@@ -116,6 +117,7 @@ export const format_bitio = async (UID: number) => {
 };
 
 export const main = async (UID: number): Promise<BlacklistResult> => {
+  await ensureRuntimeSettingsLoaded();
   const uidNum = Number(UID);
 
   // 1. 优先检查环境变量静态白名单（零外部依赖，Cloud Run 缩容不丢失）

@@ -1,10 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import * as env from "../../../src/_config";
-import { setCacheHeaders } from "../../../src/utils/_http";
+import { guardPublicDataEnabled, setCacheHeaders } from "../../../src/utils/_http";
 
 const api = "https://api.bilibili.com";
 
 const main = async (req: NextApiRequest, res: NextApiResponse) => {
+  if (!guardPublicDataEnabled(res)) return;
   setCacheHeaders(res, 0);
   env.logger
     .child({ action: "获取服务器IP", method: req.method, url: req.url })

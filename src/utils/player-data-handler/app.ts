@@ -4,6 +4,7 @@ import * as blacklist from "../_blacklist";
 import * as bili from "../_bili";
 import * as playerUtil from "../_player";
 import { buildUpstreamUrl } from "../_http";
+import { ensureRuntimeSettingsLoaded } from "../_runtime_settings";
 import { IncomingHttpHeaders } from "http";
 
 export type UserInfo = {
@@ -35,6 +36,7 @@ export const middleware = async (
   headers: IncomingHttpHeaders,
   method?: string
 ): Promise<[boolean, number, (UserInfo | string)?]> => {
+  await ensureRuntimeSettingsLoaded();
   const log = env.logger.child({
     action: "获取playurl(APP端)",
     method: method || "unknown",

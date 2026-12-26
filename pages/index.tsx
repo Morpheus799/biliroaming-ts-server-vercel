@@ -1,5 +1,12 @@
-"use client";
-import { version, ver_min } from "../src/_config";
+import type { GetServerSideProps } from "next";
+import { version, ver_min, public_data_enabled } from "../src/_config";
+
+export const getServerSideProps: GetServerSideProps = async () => {
+  if (!public_data_enabled) {
+    return { notFound: true };
+  }
+  return { props: {} };
+};
 
 function HomePage() {
   return (

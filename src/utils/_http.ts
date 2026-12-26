@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import * as env from "../_config";
+import { isAdminRequestAuthenticated } from "./_admin_auth";
 
 const BILI_ORIGIN_REGEX = /^https?:\/\/([a-z0-9-]+\.)?bilibili\.com$/i;
 
@@ -86,13 +87,65 @@ export const verifyAdminSecret = (
   setCacheHeaders(res, 0);
   if (!env.local_cache_secret) {
     res.status(503).json({
-      mes: "Admin secret is not configured. Set local_cache_secret or ADMIN_SECRET.",
+      code: -503,
+      mes: "Admin secret is not configured. Set ADMIN_SECRET or local_cache_secret.",
     });
     return false;
   }
-  if (req.query.s !== env.local_cache_secret) {
-    res.status(403).json({ mes: "Secret Error!" });
+  if (!isAdminRequestAuthenticated(req)) {
+    res.status(401).json({ code: -401, mes: "Unauthorized" });
     return false;
   }
   return true;
+};
+
+export const guardPublicDataEnabled = (res: NextApiResponse): boolean => {
+  if (!env.public_data_enabled) {
+    setCacheHeaders(res, 0);
+    res.status(404).send("Not Found");
+    return false;
+  }
+  return true;
+};
+
+export const proxyPgcPublicGet = async (
+  req: NextApiRequest,
+  res: NextApiResponse,
+  upstreamPath: string,
+  actionLabel: string,
+  cacheSeconds = 300,
+  referer = "https://www.bilibili.com/"
+): Promise<void> => {
+  const { handled } = handleCorsPreflight(req, res);
+  if (handled) return;
+
+  const upstreamUrl = buildUpstreamUrl(
+    env.api.main.web.season_info,
+    upstreamPath,
+    req.url
+  );
+  try {
+    const upstreamRes = await fetch(upstreamUrl, {
+      method: "GET",
+      headers: {
+        "User-Agent": env.UA,
+        Referer: referer,
+        ...(req.headers.cookie ? { cookie: req.headers.cookie } : {}),
+      },
+    });
+    const text = await upstreamRes.text();
+    setCacheHeaders(res, req.headers.cookie ? 0 : cacheSeconds);
+    res
+      .status(upstreamRes.status)
+      .setHeader("Content-Type", "application/json; charset=utf-8")
+      .send(text);
+  } catch (err) {
+    env.logger.error({
+      action: `${actionLabel}异常`,
+      url: req.url,
+      err: String(err),
+    });
+    setCacheHeaders(res, 0);
+    res.status(502).json({ code: -502, message: `Upstream ${upstreamPath} failed` });
+  }
 };

@@ -4,6 +4,8 @@ import * as env from "../_config";
 const CACHE_COLLECTION = "cache";
 const BLACKLIST_COLLECTION = "blacklist";
 const LOG_COLLECTION = "log";
+const SETTINGS_COLLECTION = "settings";
+const RUNTIME_SETTINGS_DOC = "runtime";
 
 let firestoreInstance: Firestore | null = null;
 
@@ -208,4 +210,36 @@ export const addLog = async (data: {
 export const checkConnection = async (): Promise<void> => {
   const db = getFirestore();
   await db.collection(BLACKLIST_COLLECTION).limit(1).get();
+};
+
+export const getRuntimeSettings =
+  async (): Promise<env.RuntimeSettingsOverrides | null> => {
+    const db = getFirestore();
+    const snap = await db
+      .collection(SETTINGS_COLLECTION)
+      .doc(RUNTIME_SETTINGS_DOC)
+      .get();
+    if (!snap.exists) return null;
+    return (snap.data() || null) as env.RuntimeSettingsOverrides | null;
+  };
+
+export const setRuntimeSettings = async (
+  data: env.RuntimeSettingsOverrides
+): Promise<void> => {
+  const db = getFirestore();
+  await db
+    .collection(SETTINGS_COLLECTION)
+    .doc(RUNTIME_SETTINGS_DOC)
+    .set({
+      ...data,
+      updated_at: Date.now(),
+    });
+};
+
+export const deleteRuntimeSettings = async (): Promise<void> => {
+  const db = getFirestore();
+  await db
+    .collection(SETTINGS_COLLECTION)
+    .doc(RUNTIME_SETTINGS_DOC)
+    .delete();
 };

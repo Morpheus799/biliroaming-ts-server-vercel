@@ -1,14 +1,40 @@
 //=============================类型定义区(不用改)=================================
-type io = 0 | 1;
-type _block_bangumi = {
+export type io = 0 | 1;
+export type _block_bangumi = {
   ss?: number[];
   ep?: number[];
   cid?: number[];
   avid?: number[];
   bvid?: string[];
 };
-type RegionCode = "cn" | "hk" | "tw" | "th";
-type _block_region = RegionCode[];
+export type RegionCode = "cn" | "hk" | "tw" | "th";
+export type _block_region = RegionCode[];
+
+export type RuntimeSettingsSnapshot = {
+  block_region: _block_region;
+  whitelist_enabled: io;
+  blacklist_enabled: io;
+  whitelist_vip_enabled: io;
+  check_vip_enabled: io;
+  web_on: io;
+  pass_web_on_check: io;
+  need_login: io;
+  ver_min: number;
+  try_unblock_CDN_speed_enabled: io;
+  firestore_log_enabled: io;
+  public_blacklist_enabled: io;
+  allowed_uids: number[];
+  block_bangumi: _block_bangumi;
+};
+
+export type RuntimeSettingsOverrides = Partial<RuntimeSettingsSnapshot> & {
+  updated_at?: number;
+};
+
+export const normalizeRoutePrefix = (raw?: string): string =>
+  String(raw || "")
+    .trim()
+    .replace(/^\/+|\/+$/g, "");
 
 const parseEnvFlag = (key: string, defaultValue: io): io => {
   const raw = process.env[key];
@@ -45,6 +71,14 @@ const parseUidList = (key: string): number[] => {
     .map((item) => Number(item.trim()))
     .filter((uid) => Number.isInteger(uid) && uid > 0);
 };
+
+export const route_prefix: string = normalizeRoutePrefix(
+  process.env.ROUTE_PREFIX
+);
+export const origin_access_key: string = String(
+  process.env.ORIGIN_ACCESS_KEY || ""
+).trim();
+export const public_data_enabled: io = parseEnvFlag("PUBLIC_DATA_ENABLED", 0);
 //=============================================================================
 
 //==============================API区(不用改)====================================
@@ -118,7 +152,7 @@ export const fs_episodes_web: Array<Record<string, unknown>> = [];
 
 //===========================小工具============================
 //尝试解除下载速度限制(替换下载链接中bw=1280000)
-export const try_unblock_CDN_speed_enabled: io = parseEnvFlag(
+export let try_unblock_CDN_speed_enabled: io = parseEnvFlag(
   "TRY_UNBLOCK_CDN_SPEED",
   0
 );
@@ -133,7 +167,7 @@ export const cache_time = parseEnvNumber("CACHE_TIME_MS", 1000 * 60 * 15);
 export const db_firestore_enabled: io = parseEnvFlag("FIRESTORE_ENABLED", 0);
 export const firestore_database_id: string =
   process.env.FIRESTORE_DATABASE_ID || "(default)";
-export const firestore_log_enabled: io = parseEnvFlag(
+export let firestore_log_enabled: io = parseEnvFlag(
   "FIRESTORE_LOG_ENABLED",
   0
 );
@@ -183,15 +217,15 @@ export const getStorageBackend = ():
 
 //======================黑白名单设置============================
 //黑名单模式 1-开 0-关
-export const blacklist_enabled: io = parseEnvFlag("BLACKLIST_ENABLED", 1);
+export let blacklist_enabled: io = parseEnvFlag("BLACKLIST_ENABLED", 1);
 //白名单模式 1-开 0-关（如配置了 ALLOWED_UIDS 且未显式关闭，也可在环境变量中设 WHITELIST_ENABLED=1）
-export const whitelist_enabled: io = parseEnvFlag("WHITELIST_ENABLED", 0);
+export let whitelist_enabled: io = parseEnvFlag("WHITELIST_ENABLED", 0);
 //环境变量静态白名单（逗号分隔的 Bilibili UID，例如 "123456,789012"）
-export const allowed_uids: number[] = parseUidList("ALLOWED_UIDS");
+export let allowed_uids: number[] = parseUidList("ALLOWED_UIDS");
 //验证vip与视频要求 1-开 0-关
-export const check_vip_enabled: io = parseEnvFlag("CHECK_VIP_ENABLED", 1);
+export let check_vip_enabled: io = parseEnvFlag("CHECK_VIP_ENABLED", 1);
 //白名单调用vip access_key 1-开 0-关
-export const whitelist_vip_enabled: io = parseEnvFlag(
+export let whitelist_vip_enabled: io = parseEnvFlag(
   "WHITELIST_VIP_ENABLED",
   0
 );
@@ -199,7 +233,7 @@ export const whitelist_vip_enabled: io = parseEnvFlag(
 
 //===================获取公共黑白名单============================
 //原公共黑名单源 black.qimo.ink 已失效，默认关闭
-export const public_blacklist_enabled: io = parseEnvFlag(
+export let public_blacklist_enabled: io = parseEnvFlag(
   "PUBLIC_BLACKLIST_ENABLED",
   0
 );
@@ -209,15 +243,15 @@ export const public_blacklist: string =
 
 //=====================限制API调用=============================
 //要求登录 1-开 0-关
-export const need_login: io = parseEnvFlag("NEED_LOGIN", 0);
+export let need_login: io = parseEnvFlag("NEED_LOGIN", 0);
 //允许WEB版使用 1-开 0-关
-export const web_on: io = parseEnvFlag("WEB_ON", 1);
+export let web_on: io = parseEnvFlag("WEB_ON", 1);
 //允许Referer为 https://www.bilibili.com 的请求而无需打开web_on 1-开 0-关
-export const pass_web_on_check: io = parseEnvFlag("PASS_WEB_ON_CHECK", 1);
+export let pass_web_on_check: io = parseEnvFlag("PASS_WEB_ON_CHECK", 1);
 //限制哔哩漫游最低版本，0-不限制（避免拦截 1.7.0 及各衍生分支）
-export const ver_min: number = parseEnvNumber("VER_MIN", 0);
+export let ver_min: number = parseEnvNumber("VER_MIN", 0);
 //限制播放特定番剧/视频
-export const block_bangumi: _block_bangumi = {
+export let block_bangumi: _block_bangumi = {
   ss: [],
   ep: [],
   cid: [],
@@ -225,9 +259,104 @@ export const block_bangumi: _block_bangumi = {
   bvid: [],
 };
 //默认锁区配置为台湾（可通过 BLOCK_REGION 环境变量覆盖）
-export const block_region: _block_region = parseRegionList("BLOCK_REGION", [
+export let block_region: _block_region = parseRegionList("BLOCK_REGION", [
   "tw",
 ]);
+
+const envDefaultRuntimeSettings: RuntimeSettingsSnapshot = {
+  block_region: [...block_region],
+  whitelist_enabled,
+  blacklist_enabled,
+  whitelist_vip_enabled,
+  check_vip_enabled,
+  web_on,
+  pass_web_on_check,
+  need_login,
+  ver_min,
+  try_unblock_CDN_speed_enabled,
+  firestore_log_enabled,
+  public_blacklist_enabled,
+  allowed_uids: [...allowed_uids],
+  block_bangumi: {
+    ss: [],
+    ep: [],
+    cid: [],
+    avid: [],
+    bvid: [],
+  },
+};
+
+export const getEnvDefaultSettings = (): RuntimeSettingsSnapshot => ({
+  ...envDefaultRuntimeSettings,
+  block_region: [...envDefaultRuntimeSettings.block_region],
+  allowed_uids: [...envDefaultRuntimeSettings.allowed_uids],
+  block_bangumi: {
+    ss: [...(envDefaultRuntimeSettings.block_bangumi.ss || [])],
+    ep: [...(envDefaultRuntimeSettings.block_bangumi.ep || [])],
+    cid: [...(envDefaultRuntimeSettings.block_bangumi.cid || [])],
+    avid: [...(envDefaultRuntimeSettings.block_bangumi.avid || [])],
+    bvid: [...(envDefaultRuntimeSettings.block_bangumi.bvid || [])],
+  },
+});
+
+export const getEffectiveRuntimeSettings = (): RuntimeSettingsSnapshot => ({
+  block_region: [...block_region],
+  whitelist_enabled,
+  blacklist_enabled,
+  whitelist_vip_enabled,
+  check_vip_enabled,
+  web_on,
+  pass_web_on_check,
+  need_login,
+  ver_min,
+  try_unblock_CDN_speed_enabled,
+  firestore_log_enabled,
+  public_blacklist_enabled,
+  allowed_uids: [...allowed_uids],
+  block_bangumi: {
+    ss: [...(block_bangumi.ss || [])],
+    ep: [...(block_bangumi.ep || [])],
+    cid: [...(block_bangumi.cid || [])],
+    avid: [...(block_bangumi.avid || [])],
+    bvid: [...(block_bangumi.bvid || [])],
+  },
+});
+
+export const applyRuntimeSettings = (
+  overrides: RuntimeSettingsOverrides | null
+): void => {
+  const base = getEnvDefaultSettings();
+  const o = overrides || {};
+  block_region =
+    Array.isArray(o.block_region) && o.block_region.length > 0
+      ? [...o.block_region]
+      : base.block_region;
+  whitelist_enabled = o.whitelist_enabled ?? base.whitelist_enabled;
+  blacklist_enabled = o.blacklist_enabled ?? base.blacklist_enabled;
+  whitelist_vip_enabled = o.whitelist_vip_enabled ?? base.whitelist_vip_enabled;
+  check_vip_enabled = o.check_vip_enabled ?? base.check_vip_enabled;
+  web_on = o.web_on ?? base.web_on;
+  pass_web_on_check = o.pass_web_on_check ?? base.pass_web_on_check;
+  need_login = o.need_login ?? base.need_login;
+  ver_min = typeof o.ver_min === "number" ? o.ver_min : base.ver_min;
+  try_unblock_CDN_speed_enabled =
+    o.try_unblock_CDN_speed_enabled ?? base.try_unblock_CDN_speed_enabled;
+  firestore_log_enabled = o.firestore_log_enabled ?? base.firestore_log_enabled;
+  public_blacklist_enabled =
+    o.public_blacklist_enabled ?? base.public_blacklist_enabled;
+  allowed_uids = Array.isArray(o.allowed_uids)
+    ? [...o.allowed_uids]
+    : base.allowed_uids;
+  block_bangumi = o.block_bangumi
+    ? {
+        ss: [...(o.block_bangumi.ss || [])],
+        ep: [...(o.block_bangumi.ep || [])],
+        cid: [...(o.block_bangumi.cid || [])],
+        avid: [...(o.block_bangumi.avid || [])],
+        bvid: [...(o.block_bangumi.bvid || [])],
+      }
+    : base.block_bangumi;
+};
 //============================================================
 
 //=====================获取非官方泰区字幕========================
